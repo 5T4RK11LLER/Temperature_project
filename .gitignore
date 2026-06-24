@@ -1,0 +1,22 @@
+# Entornos virtuales
+.venv/
+venv/
+ENV/
+env/
+
+# Archivos de configuración local y credenciales secretas
+.env
+
+# Archivos temporales e internos de PyCharm / IntelliJ
+.idea/
+*.iws
+*.iml
+*.ipr
+
+# Archivos temporales de Python (Caché)
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Descargas de Selenium / Webdrivers / Logs
+*.log
