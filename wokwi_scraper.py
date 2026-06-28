@@ -7,8 +7,8 @@ import os
 from dotenv import load_dotenv
 
 load_dotenv()
-GIT_USER = os.getenv('USER')
-GIT_PASS = os.getenv('PASSWORD')
+GIT_USER = os.getenv('GIT_USER')
+GIT_PASS = os.getenv('GIT_PASS')
 EMAIL = os.getenv('EMAIL')
 
 def found_browser():
@@ -146,7 +146,7 @@ def log_in_wokwi(driver):
     elif option_log_in == 2:
         github_option = driver.find_element(By.XPATH, "//button[contains(text(), 'Continue with GitHub')]")
         click_element(driver, github_option, (By.XPATH, "//div[@id='github-login']"))
-        fill_github(driver)
+        fill_github(driver,GIT_USER, GIT_PASS)
 
     elif option_log_in == 3:
         email_option = driver.find_element(By.XPATH, "//button[contains(text(), 'Continue with Email')]")
@@ -188,11 +188,36 @@ def get_project_ready(driver):
     )
     print("Simulación iniciada ✓")
 
-    # Mantener el foco activo durante la simulación
-    for i in range(24):
-        time.sleep(5)
-        driver.execute_script("window.focus();")  # ← evita que Wokwi pause por pérdida de foco
-        print(f"Simulación activa... {(i+1)*5}s")
+# ← Esperar que el ESP32 imprima el primer input en el serial
+    print("Esperando prompt del ESP32...")
+    WebDriverWait(driver, 60).until(
+        lambda d: "Introduzca" in d.find_element(By.CSS_SELECTOR, ".xterm-rows").text
+    )
+    print("ESP32 listo, enviando datos...")
+
+
+def send_serial_input(driver, text):
+    serial_input = WebDriverWait(driver, 15).until(
+        EC.presence_of_element_located((By.CSS_SELECTOR, ".xterm-helper-textarea"))
+    )
+    driver.execute_script("arguments[0].focus();", serial_input)
+    serial_input.send_keys(text + "\n")
+    time.sleep(1)
+    print(f"Enviado: {text}")
+
+def fill_hivemq_settings(driver):
+    HIVEMQ_ID     = os.getenv('HIVEMQ_ID')
+    HIVEMQ_BROKER = os.getenv('HIVEMQ_BROKER')
+    HIVEMQ_PORT   = os.getenv('HIVEMQ_PORT')
+    HIVEMQ_USER   = os.getenv('HIVEMQ_USER')
+    HIVEMQ_PASS   = os.getenv('HIVEMQ_PASS')
+
+    send_serial_input(driver, HIVEMQ_ID)
+    send_serial_input(driver, HIVEMQ_BROKER)
+    send_serial_input(driver, HIVEMQ_USER)
+    send_serial_input(driver, HIVEMQ_PASS)
+    send_serial_input(driver, HIVEMQ_PASS)
+    time.sleep(120)
 
 def main():
     driver = found_browser()
@@ -202,5 +227,6 @@ def main():
     log_in_wokwi(driver)
     go_to_projects(driver)
     get_project_ready(driver)
+    fill_hivemq_settings(driver)
 
 main()
